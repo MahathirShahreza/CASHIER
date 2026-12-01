@@ -19,7 +19,10 @@ perms = [
     "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM",
     "RECEIVE_BOOT_COMPLETED", "VIBRATE", "WAKE_LOCK",
 ]
-perm_lines = [f'    <uses-permission android:name="android.permission.{p}" />' for p in perms if f"android.permission.{p}" not in s]
+perm_lines = [
+    f'    <uses-permission android:name="android.permission.{p}" />'
+    for p in perms if f"android.permission.{p}" not in s
+]
 if "android.hardware.camera" not in s:
     perm_lines.append('    <uses-feature android:name="android.hardware.camera" android:required="false" />')
     perm_lines.append('    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />')
@@ -51,13 +54,13 @@ if not jks_src.exists():
     sys.exit("Keystore tool/prima.jks tidak ditemukan.")
 shutil.copy(jks_src, APP / "prima.jks")
 
-# 5. Patch android/app/build.gradle
+# 5. Patch android/app/build.gradle (nama signingConfig = prima agar tidak bentrok dengan buildTypes.release)
 gradle_file = APP / "build.gradle"
 g = gradle_file.read_text(encoding="utf-8")
 
 if "signingConfigs" not in g:
     signing_block = f"""    signingConfigs {{
-        release {{
+        prima {{
             storeFile file('prima.jks')
             storePassword '{KEYSTORE_PASS}'
             keyAlias 'prima'
@@ -71,13 +74,23 @@ if "signingConfigs" not in g:
     if n == 0:
         sys.exit("Blok buildTypes tidak ditemukan di android/app/build.gradle")
 
-if "signingConfig signingConfigs.release" not in g:
-    g, n = re.subn(r"(release\s*\{)", r"\1\n            signingConfig signingConfigs.release", g, count=1)
+if "signingConfig signingConfigs.prima" not in g:
+    g, n = re.subn(
+        r"(buildTypes\s*\{\s*release\s*\{)",
+        r"\1\n            signingConfig signingConfigs.prima",
+        g,
+        count=1
+    )
     if n == 0:
         sys.exit("Blok buildTypes.release tidak ditemukan di android/app/build.gradle")
 
 if "checkReleaseBuilds" not in g:
-    g = re.sub(r"android\s*\{", "android {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }", g, count=1)
+    g = re.sub(
+        r"android\s*\{",
+        "android {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }",
+        g,
+        count=1
+    )
 
 gradle_file.write_text(g, encoding="utf-8")
 print(f"[OK] Android siap dibangun untuk '{LABEL}'.")
