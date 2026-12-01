@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>PRIMA HOUSEWARE — Inventory, Barcode & Kasir POS</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="vendor/html5-qrcode.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'"></script>
+  <script src="vendor/jspdf.umd.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js'"></script>
+  <script src="vendor/xlsx.full.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'"></script>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <img src="icon-192.png" alt="Logo PRIMA HOUSEWARE" class="login-logo" />
+      <h1 class="login-title">PRIMA HOUSEWARE</h1>
+      <p class="login-sub">Sistem Inventory, Barcode Scanner & Kasir POS</p>
+      <div id="login-error" class="login-error hidden"></div>
+      <form id="login-form" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="login-username">Username Admin</label>
+          <input id="login-username" type="text" class="form-control" placeholder="Masukkan username" value="prima" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <div class="input-row">
+            <input id="login-password" type="password" class="form-control" placeholder="Masukkan password" required />
+            <button type="button" id="toggle-pw-btn" class="btn btn-outline btn-icon" title="Tampilkan Password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
+          <input id="login-remember" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary);" />
+          <label for="login-remember" style="font-size:13.5px;color:var(--text-2);cursor:pointer;">Tetap masuk di perangkat ini</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Masuk ke Dashboard</button>
+      </form>
+      <div class="login-hint">
+        Login Default Admin: <strong>prima</strong> / <strong>houseware</strong><br />
+        Data tersimpan aman di perangkat &amp; siap Sync WiFi LAN
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="icon-192.png" alt="PRIMA HOUSEWARE" />
+        <div>
+          <div class="brand-name" id="sidebar-store-name">PRIMA HOUSEWARE</div>
+          <div class="brand-sub">Inventory &amp; Kasir POS</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item" data-view="pos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          Kasir (POS)
+        </button>
+        <button class="nav-item" data-view="inventory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          Inventory &amp; Stok
+        </button>
+        <button class="nav-item" data-view="restock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Belanja &amp; Notif 08:00
+          <span id="sidebar-low-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Rekap &amp; History
+        </button>
+        <button class="nav-item" data-view="sync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Sync, DB &amp; Pengaturan
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Admin: <strong style="color:#fff;" id="sidebar-user">prima</strong></span>
+          <button id="sidebar-logout" class="btn btn-sm btn-danger-soft">Keluar</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="icon-192.png" alt="Logo" class="topbar-logo-mobile" />
+          <div class="topbar-title" id="page-title">Dashboard</div>
+        </div>
+        <div class="topbar-right">
+          <button id="topbar-sync-pill" class="sync-pill" title="Status Sync WiFi LAN">
+            <span class="sync-dot"></span>
+            <span id="topbar-sync-text">Lokal HP</span>
+          </button>
+          <button id="topbar-scan-btn" class="btn btn-primary btn-sm" title="Scan Barcode & Analisis Barang">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            <span>Scan</span>
+          </button>
+          <button id="topbar-logout-btn" class="btn btn-outline btn-icon" title="Logout Admin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view-section">
+          <div id="dash-low-banner" class="alert-banner hidden">
+            <div>
+              <div class="alert-banner-title">Pengingat Stok Menipis (Jadwal Harian 08:00 WIB)</div>
+              <div class="alert-banner-text" id="dash-low-banner-text">Ada barang yang perlu segera dibelanjakan.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-accent btn-sm" id="dash-go-restock">Lihat Daftar</button>
+              <button class="btn btn-primary btn-sm" id="dash-export-restock-pdf">Export PDF Belanjaan</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Omzet Hari Ini</div>
+              <div class="kpi-value num" id="kpi-today-sales">Rp 0</div>
+              <div class="kpi-sub" id="kpi-today-tx">0 transaksi hari ini</div>
+            </div>
+            <div class="kpi-card success">
+              <div class="kpi-label">Estimasi Laba Hari Ini</div>
+              <div class="kpi-value num text-success" id="kpi-today-profit">Rp 0</div>
+              <div class="kpi-sub" id="kpi-today-items">0 pcs terjual</div>
+            </div>
+            <div class="kpi-card accent">
+              <div class="kpi-label">Total Produk &amp; Stok</div>
+              <div class="kpi-value num" id="kpi-total-products">0 SKU</div>
+              <div class="kpi-sub num" id="kpi-total-units">0 pcs • Nilai Aset Rp 0</div>
+            </div>
+            <div class="kpi-card danger">
+              <div class="kpi-label">Stok Menipis / Habis</div>
+              <div class="kpi-value num text-danger" id="kpi-low-count">0 Barang</div>
+              <div class="kpi-sub">Perlu restock dari supplier</div>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="qa-btn" id="qa-scan-analyze">
+              <div class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg></div>
+              <div><div class="qa-title">Scan &amp; Analisis</div><div class="qa-desc">Cek stok, laba &amp; supplier</div></div>
+            </button>
+            <button class="qa-btn" id="qa-open-pos">
+              <div class="qa-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+              <div><div class="qa-title">Buka Kasir</div><div class="qa-desc">Transaksi &amp; print struk</div></div>
+            </button>
+            <button class="qa-btn" id="qa-add-product">
+              <div class="qa-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+              <div><div class="qa-title">Tambah Barang</div><div class="qa-desc">Foto, barcode &amp; supplier</div></div>
+            </button>
+            <button class="qa-btn" id="qa-export-excel">
+              <div class="qa-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+              <div><div class="qa-title">Export Excel</div><div class="qa-desc">Inventory &amp; penjualan</div></div>
+            </button>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div class="card-title">Analisis Cepat Barang (Kode Barcode / Nama)</div>
+            </div>
+            <div class="input-row">
+              <input id="dash-quick-search" type="text" class="form-control" placeholder="Ketik nama barang atau scan/paste kode barcode lalu tekan Enter..." />
+              <button class="btn btn-primary" id="dash-quick-analyze-btn">Analisis</button>
+              <button class="btn btn-soft" id="dash-quick-scan-btn">Kamera</button>
+            </div>
+            <div id="dash-quick-suggestions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Grafik Penjualan 7 Hari Terakhir</div><span class="badge badge-teal">Omzet Harian</span></div>
+              <div id="dash-sales-chart" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">Prioritas Restock (Stok Tersedikit)</div><button class="btn btn-sm btn-outline" id="dash-view-all-low">Kelola</button></div>
+              <div id="dash-low-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: KASIR (POS) -->
+        <section id="view-pos" class="view-section hidden">
+          <div class="pos-layout">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div class="card-title">Katalog Kasir PRIMA HOUSEWARE</div>
+                <button class="btn btn-primary btn-sm" id="pos-scan-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                  Scan Barcode
+                </button>
+              </div>
+              <div class="input-row">
+                <input id="pos-search" type="text" class="form-control" placeholder="Cari nama barang / scan kode barcode (Enter = masuk keranjang)..." />
+                <select id="pos-category-filter" class="form-control" style="max-width:170px;"><option value="">Semua Kategori</option></select>
+              </div>
+              <div id="pos-catalog" class="pos-catalog-grid"></div>
+            </div>
+
+            <div class="card pos-cart">
+              <div class="card-header" style="margin-bottom:8px;">
+                <div class="card-title">Keranjang Belanja <span id="cart-count-badge" class="badge badge-teal">0 item</span></div>
+                <button class="btn btn-sm btn-danger-soft" id="pos-clear-cart">Kosongkan</button>
+              </div>
+              <div id="pos-cart-list" class="cart-list"></div>
+              <div class="cart-summary">
+                <div class="grid-2" style="gap:8px;margin-bottom:6px;">
+                  <div>
+                    <label class="form-label" style="margin-bottom:3px;">Nama Pelanggan (Opsional)</label>
+                    <input id="pos-customer" type="text" class="form-control" style="padding:7px 10px;font-size:13.5px;" placeholder="Umum" />
+                  </div>
+                  <div>
+                    <label class="form-label" style="margin-bottom:3px;">Metode Bayar</label>
+                    <select id="pos-payment" class="form-control" style="padding:7px 10px;font-size:13.5px;">
+                      <option value="Tunai">Tunai (Cash)</option>
+                      <option value="QRIS">QRIS</option>
+                      <option value="Transfer Bank">Transfer Bank</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2" style="gap:8px;margin-bottom:6px;">
+                  <div>
+                    <label class="form-label" style="margin-bottom:3px;">Diskon (Rp)</label>
+                    <input id="pos-discount" type="number" min="0" value="0" class="form-control num" style="padding:7px 10px;font-size:13.5px;" />
+                  </div>
+                  <div>
+                    <label class="form-label" style="margin-bottom:3px;">Uang Dibayar (Rp)</label>
+                    <input id="pos-paid" type="number" min="0" value="0" class="form-control num" style="padding:7px 10px;font-size:13.5px;" />
+                  </div>
+                </div>
+                <div class="quick-cash">
+                  <button type="button" class="chip" id="cash-exact">Uang Pas</button>
+                  <button type="button" class="chip" data-cash="50000">50rb</button>
+                  <button type="button" class="chip" data-cash="100000">100rb</button>
+                  <button type="button" class="chip" data-cash="200000">200rb</button>
+                </div>
+                <div class="summary-line" style="margin-top:6px;"><span>Subtotal</span><strong class="num" id="cart-subtotal">Rp 0</strong></div>
+                <div class="summary-line"><span>Diskon</span><span class="num text-danger" id="cart-discount-disp">- Rp 0</span></div>
+                <div class="summary-line total"><span>Total Bayar</span><span class="num text-primary" id="cart-total">Rp 0</span></div>
+                <div class="summary-line"><span>Kembalian</span><strong class="num text-success" id="cart-change">Rp 0</strong></div>
+                <button id="pos-checkout-btn" class="btn btn-success btn-lg btn-block" style="margin-top:8px;">Simpan Transaksi &amp; Print Struk</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: INVENTORY -->
+        <section id="view-inventory" class="view-section hidden">
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header">
+              <div class="card-title">Manajemen Inventory PRIMA HOUSEWARE</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="inv-add-btn">+ Tambah Barang</button>
+                <button class="btn btn-soft btn-sm" id="inv-scan-btn">Scan &amp; Analisis</button>
+                <button class="btn btn-outline btn-sm" id="inv-export-pdf-btn">PDF Inventory</button>
+                <button class="btn btn-outline btn-sm" id="inv-export-xlsx-btn">Excel</button>
+              </div>
+            </div>
+            <div class="grid-4" style="gap:10px;">
+              <input id="inv-search" type="text" class="form-control" placeholder="Cari nama, kode barcode, jenis, warna, supplier..." style="grid-column:span 2;" />
+              <select id="inv-cat-filter" class="form-control"><option value="">Semua Kategori</option></select>
+              <select id="inv-sort" class="form-control">
+                <option value="stock_asc">Urut: Stok Tersedikit (Dikit -&gt; Banyak)</option>
+                <option value="stock_desc">Urut: Stok Terbanyak (Banyak -&gt; Dikit)</option>
+                <option value="name_asc">Urut: Nama Barang (A - Z)</option>
+                <option value="price_desc">Urut: Harga Tertinggi</option>
+                <option value="price_asc">Urut: Harga Terendah</option>
+                <option value="updated_desc">Urut: Terbaru Diubah</option>
+              </select>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <div class="chips-row" style="margin:0;">
+                <button class="chip active" data-stock-filter="all">Semua</button>
+                <button class="chip warn" data-stock-filter="low">Stok Menipis</button>
+                <button class="chip danger" data-stock-filter="out">Stok Habis</button>
+                <button class="chip" data-stock-filter="ok">Stok Aman</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select id="inv-supplier-filter" class="form-control" style="padding:6px 10px;font-size:13px;width:auto;"><option value="">Semua Supplier</option></select>
+                <span class="text-muted" style="font-size:13px;font-weight:600;" id="inv-result-count">0 barang</span>
+              </div>
+            </div>
+          </div>
+          <div id="inv-list" class="inv-grid"></div>
+        </section>
+
+        <!-- VIEW 4: RESTOCK & NOTIF 08:00 -->
+        <section id="view-restock" class="view-section hidden">
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Notifikasi Otomatis Jam 08:00 WIB &amp; List Belanjaan</div>
+                <p class="text-muted" style="font-size:13px;margin-top:3px;">HP otomatis mengirim notifikasi setiap pagi pukul 08:00 berisi barang yang stoknya sedikit/habis, siap diekspor ke PDF untuk belanja ke supplier.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-soft btn-sm" id="notif-test-btn">Tes Notifikasi Sekarang</button>
+                <button class="btn btn-primary btn-sm" id="restock-export-pdf-btn">Export List Belanjaan PDF</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 14px;background:var(--surface-2);border-radius:12px;border:1px solid var(--border);">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <input type="checkbox" id="notif-enabled-toggle" checked style="width:20px;height:20px;accent-color:var(--primary);" />
+                <div>
+                  <div class="fw-bold" style="font-size:14.5px;">Aktifkan Pengingat Harian Pukul 08:00</div>
+                  <div class="text-muted" style="font-size:12.5px;" id="notif-status-text">Status jadwal: Aktif setiap hari pukul 08:00 WIB</div>
+                </div>
+              </div>
+              <span class="badge badge-teal" id="notif-platform-badge">Android &amp; Web Ready</span>
+            </div>
+          </div>
+
+          <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+            <div class="kpi-card danger"><div class="kpi-label">Barang Perlu Dibeli</div><div class="kpi-value num" id="restock-sku-count">0 Item</div></div>
+            <div class="kpi-card accent"><div class="kpi-label">Total Qty Rencana Belanja</div><div class="kpi-value num" id="restock-qty-total">0 Pcs</div></div>
+            <div class="kpi-card"><div class="kpi-label">Estimasi Modal Belanja</div><div class="kpi-value num" id="restock-est-cost">Rp 0</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Daftar Belanjaan Supplier (Stok &le; Batas Minimum)</div>
+              <span class="text-muted" style="font-size:13px;">Ubah jumlah rencana beli sebelum Export PDF</span>
+            </div>
+            <div id="restock-table-wrap" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: REKAP & HISTORY -->
+        <section id="view-reports" class="view-section hidden">
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header">
+              <div class="card-title">Rekap Penjualan Harian &amp; History Transaksi</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="rep-export-pdf-btn">Export Rekap PDF</button>
+                <button class="btn btn-outline btn-sm" id="rep-export-xlsx-btn">Export Excel</button>
+              </div>
+            </div>
+            <div class="chips-row" style="margin-top:0;">
+              <button class="chip active" data-period="today">Hari Ini</button>
+              <button class="chip" data-period="yesterday">Kemarin</button>
+              <button class="chip" data-period="7d">7 Hari</button>
+              <button class="chip" data-period="month">Bulan Ini</button>
+              <button class="chip" data-period="all">Semua</button>
+            </div>
+            <div class="grid-3" style="margin-top:8px;">
+              <div><label class="form-label">Dari Tanggal</label><input id="rep-date-from" type="date" class="form-control" /></div>
+              <div><label class="form-label">Sampai Tanggal</label><input id="rep-date-to" type="date" class="form-control" /></div>
+              <div><label class="form-label">Cari No Nota / Barang / Pelanggan</label><input id="rep-search" type="text" class="form-control" placeholder="Contoh: PHW- atau Panci..." /></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Omzet Periode</div><div class="kpi-value num" id="rep-kpi-sales">Rp 0</div></div>
+            <div class="kpi-card success"><div class="kpi-label">Estimasi Laba Bersih</div><div class="kpi-value num text-success" id="rep-kpi-profit">Rp 0</div></div>
+            <div class="kpi-card accent"><div class="kpi-label">Jumlah Transaksi</div><div class="kpi-value num" id="rep-kpi-count">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Item Terjual</div><div class="kpi-value num" id="rep-kpi-items">0 pcs</div></div>
+          </div>
+
+          <div class="card">
+            <div class="sub-tabs">
+              <button class="sub-tab active" data-rep-tab="daily">Rekap Harian</button>
+              <button class="sub-tab" data-rep-tab="history">History Transaksi</button>
+              <button class="sub-tab" data-rep-tab="stocklogs">Riwayat Stok (Opname/Masuk/Keluar)</button>
+            </div>
+            <div id="rep-tab-daily"></div>
+            <div id="rep-tab-history" class="hidden"></div>
+            <div id="rep-tab-stocklogs" class="hidden"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: SYNC, DB & SETTINGS -->
+        <section id="view-sync" class="view-section hidden">
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Sinkronisasi WiFi Laptop (Express.js / Localhost)</div>
+                <span class="badge badge-neutral" id="sync-status-badge">Mode Lokal HP</span>
+              </div>
+              <p class="text-muted" style="font-size:13.5px;margin-bottom:12px;">
+                Jalankan <code>npm start</code> di folder proyek pada laptop yang terhubung ke WiFi yang sama, lalu masukkan IP laptop di bawah ini agar data HP &amp; Laptop saling update otomatis (2 arah).
+              </p>
+              <div class="form-group">
+                <label class="form-label" for="sync-server-url">URL Server Express.js Laptop</label>
+                <input id="sync-server-url" type="url" class="form-control" placeholder="Contoh: http://192.168.1.10:3000" />
+              </div>
+              <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+                <input id="sync-auto-toggle" type="checkbox" style="width:18px;height:18px;accent-color:var(--primary);" />
+                <label for="sync-auto-toggle" style="font-size:13.5px;font-weight:600;">Auto-Sync otomatis setiap ada transaksi atau edit barang</label>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-outline" id="sync-test-btn">Tes Koneksi</button>
+                <button class="btn btn-primary" id="sync-now-btn">Sync Sekarang (2-Arah)</button>
+              </div>
+              <div id="sync-last-info" class="text-muted" style="font-size:12.5px;margin-top:10px;">Belum pernah sinkronisasi ke server laptop.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Export Database Seed, Excel, PDF &amp; Backup</div></div>
+              <p class="text-muted" style="font-size:13.5px;margin-bottom:12px;">
+                Data tersimpan lokal di HP (IndexedDB). Kapan saja ingin migrasi ke database (MySQL / PostgreSQL / SQLite / SQL Server), export file SQL Seed di bawah ini.
+              </p>
+              <div class="grid-2" style="gap:9px;">
+                <button class="btn btn-primary" id="exp-sql-seed-btn">Export SQL Seed (.sql)</button>
+                <button class="btn btn-success" id="exp-excel-all-btn">Export Excel (.xlsx)</button>
+                <button class="btn btn-outline" id="exp-pdf-inv-btn">PDF Laporan Inventory</button>
+                <button class="btn btn-outline" id="exp-pdf-restock-btn">PDF List Belanjaan</button>
+                <button class="btn btn-soft" id="exp-json-backup-btn">Backup Data (.json)</button>
+                <label class="btn btn-outline" style="cursor:pointer;">
+                  Restore Backup (.json)
+                  <input id="imp-json-file" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Pengaturan Toko PRIMA HOUSEWARE &amp; Admin</div></div>
+            <form id="settings-form">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Nama Toko (Tampil di Aplikasi &amp; Struk)</label><input id="set-store-name" type="text" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">No Telepon / WhatsApp Toko</label><input id="set-store-phone" type="text" class="form-control" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Alamat Toko (Tampil di Struk)</label><input id="set-store-address" type="text" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Catatan Footer Struk</label><input id="set-store-footer" type="text" class="form-control" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Username Admin</label><input id="set-admin-user" type="text" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Password Admin Baru (kosongkan jika tidak diubah)</label><input id="set-admin-pass" type="password" class="form-control" placeholder="Biarkan kosong untuk tetap pakai password saat ini" /></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:6px;">
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="reset-sample-btn">Muat Data Contoh</button>
+                  <button type="button" class="btn btn-danger-soft btn-sm" id="wipe-all-btn">Hapus Semua Data</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="bnav-btn" data-view="pos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Kasir</span>
+      </button>
+      <button class="bnav-btn" data-view="inventory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <span>Stok</span>
+      </button>
+      <button class="bnav-btn" data-view="restock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Belanja</span>
+        <span id="bnav-low-badge" class="bnav-dot hidden">0</span>
+      </button>
+      <button class="bnav-btn" data-view="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Rekap</span>
+      </button>
+      <button class="bnav-btn" data-view="sync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span>Sync</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT BARANG -->
+  <div id="modal-product" class="modal-backdrop hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-product-title">Tambah Barang Baru</div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-product">Tutup</button>
+      </div>
+      <form id="product-form" class="modal-body">
+        <input type="hidden" id="prod-id" />
+        <div class="form-group">
+          <label class="form-label">Foto Barang (Kamera HP / Galeri)</label>
+          <div class="photo-box">
+            <div class="photo-preview" id="prod-photo-preview">Belum ada foto</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <label class="btn btn-soft btn-sm" style="cursor:pointer;">Ambil Foto / Galeri<input id="prod-photo-input" type="file" accept="image/*" class="hidden" /></label>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="prod-photo-clear">Hapus Foto</button>
+              </div>
+              <span class="text-muted" style="font-size:12px;">Foto otomatis dikompresi agar penyimpanan lokal HP tetap ringan &amp; cepat.</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kode / Barcode Barang *</label>
+          <div class="input-row">
+            <input id="prod-barcode" type="text" class="form-control" placeholder="Scan atau ketik kode barcode..." required />
+            <button type="button" class="btn btn-primary btn-sm" id="prod-scan-code-btn">Scan HP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="prod-gen-code-btn">Auto Kode</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Barang *</label>
+          <input id="prod-name" type="text" class="form-control" placeholder="Contoh: Panci Kukus Stainless 24cm" required />
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Tipe / Kategori *</label>
+            <input id="prod-category" list="category-datalist" class="form-control" placeholder="Dapur, Penyimpanan..." required />
+            <datalist id="category-datalist">
+              <option value="Peralatan Dapur"></option>
+              <option value="Peralatan Makan &amp; Minum"></option>
+              <option value="Penyimpanan &amp; Organizer"></option>
+              <option value="Kebersihan Rumah"></option>
+              <option value="Kamar Mandi"></option>
+              <option value="Elektronik Ringan"></option>
+              <option value="Dekorasi &amp; Lainnya"></option>
+            </datalist>
+          </div>
+          <div class="form-group"><label class="form-label">Jenis Barang</label><input id="prod-type" type="text" class="form-control" placeholder="Contoh: Panci, Wajan, Rak..." /></div>
+          <div class="form-group"><label class="form-label">Warna / Varian</label><input id="prod-color" type="text" class="form-control" placeholder="Contoh: Silver, Hitam, Pastel..." /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Harga Beli / Modal (Rp) *</label><input id="prod-buy-price" type="number" min="0" class="form-control num" value="0" required /></div>
+          <div class="form-group"><label class="form-label">Harga Jual (Rp) *</label><input id="prod-sell-price" type="number" min="0" class="form-control num" value="0" required /></div>
+          <div class="form-group"><label class="form-label">Estimasi Laba / Margin</label><div id="prod-margin-preview" class="form-control num" style="background:var(--primary-50);border-color:var(--primary-light);font-weight:700;color:var(--primary);">Rp 0 (0%)</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Jumlah Stok (Qty) *</label><input id="prod-stock" type="number" min="0" class="form-control num" value="0" required /></div>
+          <div class="form-group"><label class="form-label">Batas Minimum Stok (Alert Jam 08:00) *</label><input id="prod-min-stock" type="number" min="0" class="form-control num" value="5" required /></div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label class="form-label">Nama Supplier</label><input id="prod-supplier-name" type="text" class="form-control" placeholder="Contoh: Grosir Jaya Abadi" /></div>
+          <div class="form-group"><label class="form-label">No WA / Kontak Supplier</label><input id="prod-supplier-phone" type="text" class="form-control" placeholder="0812-xxxx-xxxx" /></div>
+          <div class="form-group"><label class="form-label">Asal / Lokasi Ambil Barang</label><input id="prod-supplier-origin" type="text" class="form-control" placeholder="Contoh: Pasar Pagi Asemka / Glodok" /></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Catatan Tambahan (Opsional)</label><textarea id="prod-notes" rows="2" class="form-control" placeholder="Contoh: 1 dus isi 12 pcs, rak gudang B2..."></textarea></div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-product">Batal</button>
+        <button type="submit" form="product-form" class="btn btn-primary">Simpan Barang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIVE BARCODE SCANNER -->
+  <div id="modal-scanner" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="scanner-modal-title">Scan Barcode / QR Kamera HP</div>
+        <button class="btn btn-outline btn-sm" id="scanner-close-btn">Tutup</button>
+      </div>
+      <div class="modal-body">
+        <div class="chips-row" style="margin-top:0;margin-bottom:10px;">
+          <button type="button" class="chip active" data-scan-mode="analyze">Mode Analisis Barang</button>
+          <button type="button" class="chip" data-scan-mode="pos">Mode Tambah ke Kasir</button>
+        </div>
+        <div id="scanner-reader"></div>
+        <div id="scanner-status" class="text-muted" style="font-size:13px;margin-top:8px;text-align:center;">Arahkan kamera ke barcode atau QR barang...</div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          <label class="form-label">Atau ketik / tempel kode barcode atau nama barang secara manual:</label>
+          <div class="input-row">
+            <input id="scanner-manual-input" type="text" class="form-control" placeholder="Ketik kode barcode / nama barang..." />
+            <button type="button" class="btn btn-primary" id="scanner-manual-go">Cek</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ANALISIS BARANG INSTAN -->
+  <div id="modal-analyze" class="modal-backdrop hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div class="modal-title">Analisis Barang PRIMA HOUSEWARE</div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-analyze">Tutup</button>
+      </div>
+      <div class="modal-body" id="analyze-body"></div>
+      <div class="modal-footer" id="analyze-footer"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ATUR STOK ADMIN -->
+  <div id="modal-stock" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Atur Stok Inventory (Admin)</div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-stock">Tutup</button>
+      </div>
+      <form id="stock-form" class="modal-body">
+        <input type="hidden" id="stock-prod-id" />
+        <div id="stock-prod-header" style="padding:12px;background:var(--surface-2);border-radius:11px;margin-bottom:14px;border:1px solid var(--border);"></div>
+        <div class="form-group">
+          <label class="form-label">Jenis Penyesuaian Stok</label>
+          <select id="stock-action-type" class="form-control">
+            <option value="IN">Stok Masuk (+ Tambah dari Supplier)</option>
+            <option value="OUT">Stok Keluar (- Rusak / Retur / Pakai)</option>
+            <option value="OPNAME">Set Opname (= Atur Jumlah Stok Akhir)</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Jumlah (Qty)</label><input id="stock-qty-input" type="number" min="0" value="1" class="form-control num" required /></div>
+          <div class="form-group"><label class="form-label">Stok Setelah Disimpan</label><div id="stock-after-preview" class="form-control num fw-bold" style="background:var(--primary-50);color:var(--primary);">0 pcs</div></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label">Catatan / Alasan</label><input id="stock-reason" type="text" class="form-control" placeholder="Contoh: Restock dari Supplier Jaya Abadi" /></div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-stock">Batal</button>
+        <button type="submit" form="stock-form" class="btn btn-primary">Simpan Perubahan Stok</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STRUK BELANJA & PRINT -->
+  <div id="modal-receipt" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Struk Belanjaan</div>
+        <button class="btn btn-outline btn-sm" data-close-modal="modal-receipt">Tutup</button>
+      </div>
+      <div class="modal-body" style="background:#F1F5F9;"><div id="receipt-preview-wrap"></div></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-soft btn-sm hidden" id="receipt-void-btn">Batalkan Transaksi</button>
+        <button type="button" class="btn btn-outline" id="receipt-print-btn">Print Struk (Browser)</button>
+        <button type="button" class="btn btn-primary" id="receipt-pdf-btn">Cetak / Share Struk PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+
+  <script src="js/db.js"></script>
+  <script src="js/exports.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

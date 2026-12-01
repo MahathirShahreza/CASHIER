@@ -1,0 +1,9 @@
+node_modules/
+android/
+ios/
+www/vendor/*.js
+server/data/*.json
+*.apk
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,18 @@
+{
+  "appId": "id.primahouseware.pos",
+  "appName": "PRIMA HOUSEWARE",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_launcher",
+      "iconColor": "#0F766E"
+    }
+  }
+}
